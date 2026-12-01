@@ -816,19 +816,39 @@ struct SessionListRowsSection: View {
             )
                 .padding(.horizontal, 24)
                 .sessionsScreenListRow()
-        } else {
+        } else if isSearchActive {
             ForEach(sessions) { session in
-                SessionInteractiveRow(
-                    viewModel: viewModel,
-                    session: session,
-                    showsMessageCount: showsMessageCount,
-                    showsWorkspace: showsWorkspace,
-                    selectedSessionID: selectedSessionID,
-                    actions: actions,
-                    searchText: searchText
-                )
+                sessionRow(session)
+            }
+        } else {
+            ForEach(SessionDateGroup.grouping(sessions, now: .now), id: \.bucket) { group in
+                Text(group.bucket.title)
+                    .font(AppFont.footnote(weight: .semibold))
+                    .foregroundStyle(.appSecondary)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 14)
+                    .padding(.bottom, 2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+                    .sessionsScreenListRow()
+
+                ForEach(group.sessions) { session in
+                    sessionRow(session)
+                }
             }
         }
+    }
+
+    private func sessionRow(_ session: SessionSummary) -> some View {
+        SessionInteractiveRow(
+            viewModel: viewModel,
+            session: session,
+            showsMessageCount: showsMessageCount,
+            showsWorkspace: showsWorkspace,
+            selectedSessionID: selectedSessionID,
+            actions: actions,
+            searchText: searchText
+        )
     }
 
     private var sessionsHeaderRow: some View {
@@ -2111,5 +2131,51 @@ struct OfflineCacheBanner: View {
         .padding(.vertical, 10)
         .background(Color.orange.opacity(0.12))
         .accessibilityElement(children: .combine)
+    }
+}
+
+enum SessionDateBucket: CaseIterable, Hashable {
+    case pinned
+    case today
+    case yesterday
+    case thisWeek
+    case earlier
+
+    var title: String {
+        switch self {
+        case .pinned: String(localized: "Pinned")
+        case .today: String(localized: "Today")
+        case .yesterday: String(localized: "Yesterday")
+        case .thisWeek: String(localized: "This Week")
+        case .earlier: String(localized: "Earlier")
+        }
+    }
+
+    static func bucket(for session: SessionSummary, now: Date, calendar: Calendar = .current) -> SessionDateBucket {
+        if session.pinned == true { return .pinned }
+        guard let date = SessionRowView.lastActivityDate(for: session) else { return .earlier }
+        if calendar.isDate(date, inSameDayAs: now) { return .today }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
+            return .yesterday
+        }
+        if let weekStart = calendar.date(byAdding: .day, value: -7, to: calendar.startOfDay(for: now)), date >= weekStart {
+            return .thisWeek
+        }
+        return .earlier
+    }
+}
+
+struct SessionDateGroup {
+    let bucket: SessionDateBucket
+    let sessions: [SessionSummary]
+
+    static func grouping(_ sessions: [SessionSummary], now: Date) -> [SessionDateGroup] {
+        var byBucket: [SessionDateBucket: [SessionSummary]] = [:]
+        for session in sessions {
+            byBucket[SessionDateBucket.bucket(for: session, now: now), default: []].append(session)
+        }
+        return SessionDateBucket.allCases.compactMap { bucket in
+            byBucket[bucket].map { SessionDateGroup(bucket: bucket, sessions: $0) }
+        }
     }
 }

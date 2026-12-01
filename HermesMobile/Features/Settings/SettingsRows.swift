@@ -335,8 +335,8 @@ struct CronSessionsToggle: View {
 }
 
 struct SessionRowDisplayToggles: View {
-    @AppStorage(SessionRowDisplaySettings.showMessageCountKey) private var showsSessionMessageCount = true
-    @AppStorage(SessionRowDisplaySettings.showWorkspaceKey) private var showsSessionWorkspace = true
+    @AppStorage(SessionRowDisplaySettings.showMessageCountKey) private var showsSessionMessageCount = false
+    @AppStorage(SessionRowDisplaySettings.showWorkspaceKey) private var showsSessionWorkspace = false
 
     var body: some View {
         Toggle(isOn: $showsSessionMessageCount) {

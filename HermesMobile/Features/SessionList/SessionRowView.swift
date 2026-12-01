@@ -195,15 +195,11 @@ struct SessionRowView: View {
     private var trailingStatusSlot: some View {
         if let effectiveAttentionState {
             attentionStateText(effectiveAttentionState)
-        } else if Self.lastActivityDate(for: session) != nil {
-            TimelineView(.everyMinute) { _ in
-                relativeDateText(Self.relativeDateLabel(for: session, now: .now) ?? "")
-            }
         }
     }
 
     private var showsTrailingStatus: Bool {
-        effectiveAttentionState != nil || Self.lastActivityDate(for: session) != nil
+        effectiveAttentionState != nil
     }
 
     private var effectiveAttentionState: SessionRowAttentionState? {
@@ -227,7 +223,7 @@ struct SessionRowView: View {
     private var titleAndPin: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(displayTitle)
-                .font(AppFont.headline(weight: .semibold))
+                .font(AppFont.body())
                 .foregroundStyle(.appPrimary)
                 .lineLimit(titleLineLimit)
                 .truncationMode(.tail)
@@ -241,15 +237,6 @@ struct SessionRowView: View {
                     .accessibilityHidden(true)
             }
         }
-    }
-
-    private func relativeDateText(_ text: String) -> some View {
-        Text(text)
-            .font(AppFont.caption())
-            .foregroundStyle(.appSecondary)
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
-            .accessibilityHidden(true)
     }
 
     private func excerptText(_ excerpt: SessionSearchExcerpt) -> some View {
@@ -382,7 +369,7 @@ struct SessionRowView: View {
         return SessionRelativeDateFormatter.shared.localizedString(for: lastActivity, relativeTo: now)
     }
 
-    private static func lastActivityDate(for session: SessionSummary) -> Date? {
+    static func lastActivityDate(for session: SessionSummary) -> Date? {
         let timestamp = session.lastMessageAt ?? session.updatedAt ?? session.createdAt
         guard let timestamp, timestamp > 0 else { return nil }
         return Date(timeIntervalSince1970: timestamp)

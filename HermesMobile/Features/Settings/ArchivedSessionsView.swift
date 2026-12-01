@@ -10,8 +10,8 @@ struct ArchivedSessionsView: View {
     @State private var openedSession: SessionSummary?
     @State private var openedHermesChat: HermesSessionChat?
     @State private var sessionPendingDeletion: SessionSummary?
-    @AppStorage(SessionRowDisplaySettings.showMessageCountKey) private var showsSessionMessageCount = true
-    @AppStorage(SessionRowDisplaySettings.showWorkspaceKey) private var showsSessionWorkspace = true
+    @AppStorage(SessionRowDisplaySettings.showMessageCountKey) private var showsSessionMessageCount = false
+    @AppStorage(SessionRowDisplaySettings.showWorkspaceKey) private var showsSessionWorkspace = false
     @AppStorage(AppHaptics.isEnabledKey) private var isHapticsEnabled = true
 
     init(server: URL, onAPIError: @escaping (Error) -> Void) {
