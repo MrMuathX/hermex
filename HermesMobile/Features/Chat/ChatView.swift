@@ -279,7 +279,7 @@ private struct ListenPlaybackBar: View {
 
 struct ChatView: View {
     private let bottomAnchorID = "chat-bottom-anchor"
-    private let transcriptSpacing: CGFloat = 8
+    private let transcriptSpacing: CGFloat = 16
     private let composerAccessoryVerticalSpacing: CGFloat = 8
     private let composerMaximumWidth = ChatReadingWidth.maximumWidth(horizontalPadding: 16)
 

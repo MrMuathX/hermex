@@ -21,8 +21,8 @@ struct ThemeGalleryView: View {
     > Sign-in hangs after a dropped connection.
     """, timestamp: 2, messageId: "gallery-reply")
 
-    @AppStorage(AppAppearanceSettings.lightThemeKey) private var lightTheme = ColorTheme.default
-    @AppStorage(AppAppearanceSettings.darkThemeKey) private var darkTheme = ColorTheme.default
+    @AppStorage(AppAppearanceSettings.lightThemeKey) private var lightTheme = ColorTheme.clay
+    @AppStorage(AppAppearanceSettings.darkThemeKey) private var darkTheme = ColorTheme.clay
     @AppStorage(AppTheme.storageKey) private var colorScheme = AppTheme.system.rawValue
 
     private var theme: Binding<ColorTheme> {

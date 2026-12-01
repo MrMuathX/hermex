@@ -568,7 +568,7 @@ struct MessageBubbleView: View {
     }
 
     private var userBubbleLeadingGutter: CGFloat {
-        dynamicTypeSize.isAccessibilitySize ? 20 : 32
+        dynamicTypeSize.isAccessibilitySize ? 20 : 56
     }
 
     private static let userBubbleHorizontalPadding: CGFloat = 14

@@ -2,13 +2,13 @@ import SwiftUI
 
 struct SettingsAppearancePage: View {
     @AppStorage(AppTheme.storageKey) private var appThemeRawValue = AppTheme.system.rawValue
-    @AppStorage(AppAppearanceSettings.lightThemeKey) private var lightTheme = ColorTheme.default
-    @AppStorage(AppAppearanceSettings.darkThemeKey) private var darkTheme = ColorTheme.default
+    @AppStorage(AppAppearanceSettings.lightThemeKey) private var lightTheme = ColorTheme.clay
+    @AppStorage(AppAppearanceSettings.darkThemeKey) private var darkTheme = ColorTheme.clay
     @AppStorage(AppAppearanceSettings.accentHexKey) private var accentHex: String?
     @AppStorage(AppTextSize.storageKey) private var textSizeStop = 0
     @AppStorage(CodeDisplaySettings.customSizeKey) private var customCodeSize: Double?
     @AppStorage(CodeDisplaySettings.wrapsLinesKey) private var wrapsCodeLines = false
-    @AppStorage(PrimaryActionTintSettings.isEnabledKey) private var tintsPrimaryActions = false
+    @AppStorage(PrimaryActionTintSettings.isEnabledKey) private var tintsPrimaryActions = true
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {

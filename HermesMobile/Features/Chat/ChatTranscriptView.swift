@@ -509,7 +509,7 @@ struct ChatTranscriptView: View {
     }
 
     private var transcriptHorizontalPadding: CGFloat {
-        dynamicTypeSize.isAccessibilitySize ? 20 : 16
+        20
     }
 
     private func transcriptContentWidth(for viewportWidth: CGFloat) -> CGFloat {

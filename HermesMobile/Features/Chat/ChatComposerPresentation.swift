@@ -27,9 +27,10 @@ struct ChatComposerSurfaceStyle: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .adaptiveGlass(.regular, fallbackMaterial: .ultraThinMaterial, in: shape)
+            .background(Color(.appRaised), in: shape)
             .clipShape(shape)
-            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.28 : 0.12), radius: 14, y: 6)
+            .overlay(shape.stroke(Color(.appSeparator), lineWidth: 0.5))
+            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.24 : 0.06), radius: 10, y: 2)
     }
 }
 

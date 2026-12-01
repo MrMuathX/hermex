@@ -80,14 +80,14 @@ final class AppColorTests: XCTestCase {
         XCTAssertEqual(UIColor.appCanvas.resolvedColor(with: dark), UIColor(rgb: 0x05071C))
     }
 
-    func testEachModeReadsItsStoredThemeAndAnUnknownOneFallsBackToDefault() throws {
+    func testEachModeReadsItsStoredThemeAndAnUnknownOneFallsBackToClay() throws {
         let suite = "AppColorTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set("removed-theme", forKey: AppAppearanceSettings.lightThemeKey)
         defaults.set("paper", forKey: AppAppearanceSettings.darkThemeKey)
         let stored = AppAppearanceSettings.stored(in: defaults)
-        XCTAssertEqual(stored.lightTheme, .default)
+        XCTAssertEqual(stored.lightTheme, .clay)
         XCTAssertEqual(stored.darkTheme, .paper)
     }
 

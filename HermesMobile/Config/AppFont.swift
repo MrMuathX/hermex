@@ -96,7 +96,7 @@ enum AppFont {
     }
 
     static var markdownFamily: FontProperties.Family {
-        let family = AppFontSettings.shared.family
+        let family = AppFontSettings.shared.family == .sanFrancisco ? AppFontFamily.lora : AppFontSettings.shared.family
         return family.customName.map(FontProperties.Family.custom) ?? .system(family.design ?? .default)
     }
 

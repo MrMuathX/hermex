@@ -3,6 +3,7 @@ import UIKit
 
 enum ColorTheme: String, CaseIterable, Identifiable {
     case `default`
+    case clay
     case paper
     case midnight
     case grove
@@ -15,6 +16,7 @@ enum ColorTheme: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .default: String(localized: "Default")
+        case .clay: String(localized: "Clay")
         case .paper: String(localized: "Paper")
         case .midnight: String(localized: "Midnight")
         case .grove: String(localized: "Grove")
@@ -31,6 +33,8 @@ enum ColorTheme: String, CaseIterable, Identifiable {
     func palette(isDark: Bool) -> ThemePalette {
         switch (self, isDark) {
         case (.default, _): ThemePalette.system
+        case (.clay, false): ThemePalette.clayLight
+        case (.clay, true): ThemePalette.clayDark
         case (.paper, false): ThemePalette.paperLight
         case (.paper, true): ThemePalette.paperDark
         case (.midnight, false): ThemePalette.midnightLight
@@ -66,6 +70,8 @@ final class ThemePalette {
         userBubble: UIColor { $0.userInterfaceStyle == .dark ? .systemGray3 : .systemGray6 }
     )
 
+    static let clayLight = ThemePalette(isDark: false, canvas: 0xFAF9F5, surface: 0xF0EEE6, text: 0x1F1E1D, muted: 0x6B6A64, border: 0xE5E2D9, accent: 0xA84B2A, code: 0xF0EEE6)
+    static let clayDark = ThemePalette(isDark: true, canvas: 0x262624, surface: 0x30302E, text: 0xF5F4EE, muted: 0xACA99F, border: 0x3E3E38, accent: 0xE08A68, code: 0x1F1E1D)
     static let paperLight = ThemePalette(isDark: false, canvas: 0xF8F4EC, surface: 0xEFE9DD, text: 0x2A2520, muted: 0x6F665B, border: 0xE2DACB, accent: 0x8F5213, code: 0xEFE9DD)
     static let paperDark = ThemePalette(isDark: true, canvas: 0x1F1E1C, surface: 0x2A2926, text: 0xF1EEE8, muted: 0xA09C93, border: 0x38362F, accent: 0xE0A25E, code: 0x171614)
     static let midnightLight = ThemePalette(isDark: false, canvas: 0xF5F7FC, surface: 0xE9EDF7, text: 0x12172A, muted: 0x5C6680, border: 0xD9DFEE, accent: 0x3558E8, code: 0xE9EDF7)
@@ -208,8 +214,8 @@ enum AppAppearanceSettings {
 
     static func stored(in defaults: UserDefaults = .standard) -> AppAppearance {
         AppAppearance(
-            lightTheme: defaults.string(forKey: lightThemeKey).flatMap(ColorTheme.init(rawValue:)) ?? .default,
-            darkTheme: defaults.string(forKey: darkThemeKey).flatMap(ColorTheme.init(rawValue:)) ?? .default,
+            lightTheme: defaults.string(forKey: lightThemeKey).flatMap(ColorTheme.init(rawValue:)) ?? .clay,
+            darkTheme: defaults.string(forKey: darkThemeKey).flatMap(ColorTheme.init(rawValue:)) ?? .clay,
             accentHex: defaults.string(forKey: accentHexKey).flatMap(HeaderLogoColor.normalizedHex)
         )
     }
