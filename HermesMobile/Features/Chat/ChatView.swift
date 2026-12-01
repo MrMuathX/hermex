@@ -4134,35 +4134,26 @@ struct ChatView: View {
 }
 
 struct ChatToolbarTitleLabel: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     let title: String
     let subtitle: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 4) {
             Text(title)
                 .font(AppFont.subheadline(weight: .semibold))
                 .foregroundStyle(.appPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
 
-            if showsSubtitle, let subtitle {
-                Text(subtitle)
-                    .font(AppFont.caption2())
-                    .foregroundStyle(.appSecondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
+            Image(systemName: "chevron.down")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.appSecondary)
+                .accessibilityHidden(true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .center)
+        .multilineTextAlignment(.center)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
-    }
-
-    private var showsSubtitle: Bool {
-        !dynamicTypeSize.isAccessibilitySize
     }
 
     private var accessibilityLabel: String {
