@@ -65,6 +65,7 @@ struct ChatMessageMetaRow<Accessory: View>: View {
                 copyButton
             } else {
                 copyButton
+                regenerateButton
                 if let actionMenu {
                     Menu { actionMenu } label: {
                         Image(systemName: "ellipsis")
@@ -89,6 +90,22 @@ struct ChatMessageMetaRow<Accessory: View>: View {
             Text(timeText)
                 .font(AppFont.caption(weight: .medium).monospacedDigit())
                 .foregroundStyle(.appSecondary)
+        }
+    }
+
+    @ViewBuilder
+    private var regenerateButton: some View {
+        if let regenerate = actionMenu?.items.first(where: { $0.kind == .regenerate }) {
+            Button(action: regenerate.perform) {
+                Image(systemName: regenerate.systemImage)
+                    .font(.system(size: 13, weight: .medium))
+                    .frame(width: 28, height: 28)
+                    .chatMinimumHitTarget(in: Rectangle())
+            }
+            .buttonStyle(.chatTactile(.icon))
+            .foregroundStyle(.appSecondary)
+            .disabled(!regenerate.isEnabled)
+            .accessibilityLabel(regenerate.title)
         }
     }
 
