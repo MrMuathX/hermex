@@ -39,8 +39,14 @@ enum ChatMotion {
 
     static func freshRowTransition(isUserRow: Bool, reduceMotion: Bool) -> AnyTransition {
         guard !reduceMotion else { return .identity }
-        let insertion: AnyTransition = isUserRow ? .opacity.combined(with: .offset(y: 8)) : .opacity
+        let insertion: AnyTransition = isUserRow
+            ? .opacity.combined(with: .offset(y: 28)).combined(with: .scale(scale: 0.96, anchor: .bottomTrailing))
+            : .opacity
         return .asymmetric(insertion: insertion, removal: .identity)
-            .animation(.smooth(duration: 0.22, extraBounce: 0))
+            .animation(isUserRow ? .spring(response: 0.38, dampingFraction: 0.82) : .smooth(duration: 0.22, extraBounce: 0))
+    }
+
+    static func streamingReveal(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .easeOut(duration: 0.18)
     }
 }

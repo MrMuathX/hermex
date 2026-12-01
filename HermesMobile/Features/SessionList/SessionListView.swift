@@ -1798,15 +1798,19 @@ private struct PendingNewChatView: View {
             Color(.appCanvas)
                 .ignoresSafeArea()
 
-            ContentUnavailableView {
-                Image(systemName: "bubble.left.and.bubble.right")
-            } description: {
-                Text("Send a message to start the conversation.")
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                composerIsFocused = false
-            }
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    composerIsFocused = false
+                }
+                .overlay {
+                    ChatStartGreetingView { starter in
+                        persistedDraftBinding.wrappedValue = starter + " "
+                        composerIsFocused = true
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 80)
+                }
 
             VStack(spacing: 10) {
                 if let creationErrorMessage {

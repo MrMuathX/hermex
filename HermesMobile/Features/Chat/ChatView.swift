@@ -2316,7 +2316,11 @@ struct ChatView: View {
             onCancelWaitingSend: viewModel.cancelWaitingSend,
             continuity: continuity,
             delegatedWork: delegatedWork,
-            onOpenDelegatedWork: openDelegatedWork
+            onOpenDelegatedWork: openDelegatedWork,
+            onPickStarter: { starter in
+                draftMessage = starter + " "
+                persistDraftEdit(draftMessage)
+            }
         )
         .onChange(of: viewModel.latestRunOutcome) {
             handleLatestRunOutcomeChange(viewModel.latestRunOutcome)

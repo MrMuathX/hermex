@@ -114,6 +114,7 @@ struct ChatTranscriptView: View {
 
     var delegatedWork: HermesDelegatedWork? = nil
     var onOpenDelegatedWork: () -> Void = {}
+    var onPickStarter: (String) -> Void = { _ in }
 
     enum Placeholder: Equatable {
         case loading
@@ -164,12 +165,9 @@ struct ChatTranscriptView: View {
             }
         case .startPrompt?:
             Color.clear.overlay {
-                ContentUnavailableView {
-                    Image(systemName: "bubble.left.and.bubble.right")
-                } description: {
-                    Text("Send a message to start the conversation.")
-                }
-                .padding(.bottom, transcriptBottomInsetHeight)
+                ChatStartGreetingView(onPickStarter: onPickStarter)
+                    .padding(.horizontal, transcriptHorizontalPadding)
+                    .padding(.bottom, transcriptBottomInsetHeight)
             }
             .contentShape(Rectangle())
             .onTapGesture {
@@ -1191,5 +1189,69 @@ private extension View {
             controller.rowFrameChanged(id: id, frame: frame, layout: layout, isFollowing: isFollowing)
         }
         .onDisappear { controller.forgetRow(id: id) }
+    }
+}
+
+struct ChatStartGreetingView: View {
+    let onPickStarter: (String) -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isShown = false
+
+    private var starters: [String] {
+        [
+            String(localized: "Write some code"),
+            String(localized: "Summarize a file"),
+            String(localized: "Plan my day")
+        ]
+    }
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Image(systemName: "asterisk")
+                .font(.system(size: 30, weight: .bold))
+                .foregroundStyle(Color(.appAccent))
+                .accessibilityHidden(true)
+
+            Text("How can I help you today?")
+                .font(.custom("Lora", size: 26, relativeTo: .title2))
+                .foregroundStyle(.appPrimary)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(starters, id: \.self, content: starterChip)
+                }
+                VStack(spacing: 8) {
+                    ForEach(starters, id: \.self, content: starterChip)
+                }
+            }
+        }
+        .frame(maxWidth: ChatReadingWidth.maximum)
+        .opacity(isShown ? 1 : 0)
+        .offset(y: isShown || reduceMotion ? 0 : 10)
+        .onAppear {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.35)) {
+                isShown = true
+            }
+        }
+    }
+
+    private func starterChip(_ starter: String) -> some View {
+        Button {
+            onPickStarter(starter)
+        } label: {
+            Text(starter)
+                .font(AppFont.footnote(weight: .medium))
+                .foregroundStyle(.appPrimary)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Color(.appSurface), in: Capsule())
+                .overlay(Capsule().stroke(Color(.appSeparator), lineWidth: 0.5))
+        }
+        .buttonStyle(.plain)
     }
 }

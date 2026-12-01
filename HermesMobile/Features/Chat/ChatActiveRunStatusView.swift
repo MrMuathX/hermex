@@ -38,10 +38,13 @@ struct ChatActiveRunStatusView: View {
 }
 
 struct ChatRunStatusDot: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        Circle()
-            .fill(.secondary)
-            .frame(width: 7, height: 7)
+        Image(systemName: "asterisk")
+            .font(.system(size: 11, weight: .bold))
+            .foregroundStyle(Color(.appAccent))
+            .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
             .accessibilityHidden(true)
     }
 }
