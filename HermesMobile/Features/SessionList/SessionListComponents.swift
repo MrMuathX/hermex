@@ -2232,6 +2232,8 @@ struct SessionDrawer<Main: View, Sidebar: View>: View {
                     .contentShape(Rectangle())
                     .gesture(dragGesture(width: width), including: isOpen ? .none : .all)
                     .allowsHitTesting(!isOpen)
+                    // Starts below the top bar so the ☰ toolbar button stays tappable.
+                    .padding(.top, geo.safeAreaInsets.top + 64)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .animation(animation, value: isOpen)
