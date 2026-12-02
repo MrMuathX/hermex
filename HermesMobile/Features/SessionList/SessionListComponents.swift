@@ -269,8 +269,10 @@ struct SessionsHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: isExpanded ? 0 : 16) {
-                HermesHeaderLogo(selectedColor: logoColor)
-                    .frame(width: isExpanded ? 0 : 160, alignment: .leading)
+                HermesBrandMark(height: 44) {
+                    HermesHeaderLogo(selectedColor: logoColor)
+                }
+                .frame(width: isExpanded ? 0 : 160, alignment: .leading)
                     .opacity(isExpanded ? 0 : 1)
                     .clipped()
                     .accessibilityHidden(isExpanded)
@@ -2177,5 +2179,85 @@ struct SessionDateGroup {
         return SessionDateBucket.allCases.compactMap { bucket in
             byBucket[bucket].map { SessionDateGroup(bucket: bucket, sessions: $0) }
         }
+    }
+}
+
+/// Compact-width drawer: `main` sits over a dimmed scrim, `sidebar` slides in from the leading edge.
+struct SessionDrawer<Main: View, Sidebar: View>: View {
+    @Binding var isOpen: Bool
+    let main: Main
+    let sidebar: Sidebar
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var dragOffset: CGFloat = 0
+
+    init(isOpen: Binding<Bool>, @ViewBuilder main: () -> Main, @ViewBuilder sidebar: () -> Sidebar) {
+        _isOpen = isOpen
+        self.main = main()
+        self.sidebar = sidebar()
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = min(geo.size.width * 0.85, 360)
+            let revealed = min(max((isOpen ? width : 0) + dragOffset, 0), width)
+            let progress = width > 0 ? revealed / width : 0
+
+            ZStack(alignment: .leading) {
+                main
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .offset(x: revealed)
+                    .accessibilityHidden(isOpen)
+
+                Color.black.opacity(0.35 * progress)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(progress > 0)
+                    .contentShape(Rectangle())
+                    .onTapGesture { close() }
+                    .gesture(dragGesture(width: width), including: isOpen ? .all : .none)
+                    .accessibilityLabel(Text("Close sidebar"))
+                    .accessibilityAddTraits(isOpen ? .isButton : [])
+                    .accessibilityHidden(!isOpen)
+
+                sidebar
+                    .frame(width: width)
+                    .frame(maxHeight: .infinity)
+                    .offset(x: revealed - width)
+                    .accessibilityHidden(!isOpen)
+
+                // ponytail: edge strip can shadow the system back-swipe inside pushed utility screens; upgrade path: disable the strip when the main stack has pushed views.
+                Color.clear
+                    .frame(width: 20)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .gesture(dragGesture(width: width), including: isOpen ? .none : .all)
+                    .allowsHitTesting(!isOpen)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .animation(animation, value: isOpen)
+        }
+    }
+
+    private var animation: Animation? {
+        reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.86)
+    }
+
+    private func close() {
+        withAnimation(animation) { isOpen = false }
+    }
+
+    private func dragGesture(width: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 10)
+            .onChanged { value in
+                dragOffset = value.translation.width
+            }
+            .onEnded { value in
+                let base: CGFloat = isOpen ? width : 0
+                let shouldOpen = base + value.predictedEndTranslation.width > width / 2
+                withAnimation(animation) {
+                    isOpen = shouldOpen
+                    dragOffset = 0
+                }
+            }
     }
 }

@@ -3,10 +3,6 @@ import SwiftData
 import UIKit
 import StoreKit
 
-private enum SessionListLaunchChat {
-    @MainActor static var didRun = false
-}
-
 struct SessionListForegroundRefresh: Equatable {
     private(set) var isPending = false
 
@@ -114,6 +110,8 @@ struct SessionListView: View {
     @State private var didCompleteInitialLoad = false
     @State private var returnRefreshID: UUID?
     @State private var opensNotificationSettingsOnReturn = false
+    @State private var isSidebarOpen = false
+    @State private var didShowFirstDestination = false
     @State private var actionToast = ActionToastState()
     @State private var archiveToastRoute = SessionListArchiveToastRoute()
     @FocusState private var searchFieldIsFocused: Bool
@@ -346,7 +344,6 @@ struct SessionListView: View {
                     restoreSelection: {
                         didCompleteInitialLoad = true
                         restoreLastSelectedSessionIfNeeded()
-                        openLaunchNewChatIfNeeded()
                     },
                     loadProjects: {
                         await loadProjectsIfLive()
@@ -525,18 +522,53 @@ struct SessionListView: View {
                 regularWidthDetail
             }
         } else {
-            NavigationStack {
-                sessionListSurface
-                    .navigationDestination(item: navigationDestinationBinding) { destination in
-                        navigationDestination(destination)
-                    }
-                    .onAppear {
-                        guard opensNotificationSettingsOnReturn else { return }
-                        opensNotificationSettingsOnReturn = false
-                        selectDestination(.notificationSettings)
-                    }
+            SessionDrawer(isOpen: $isSidebarOpen) {
+                NavigationStack {
+                    compactMain
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) {
+                                sidebarButton
+                            }
+                        }
+                        .onAppear {
+                            guard opensNotificationSettingsOnReturn else { return }
+                            opensNotificationSettingsOnReturn = false
+                            selectDestination(.notificationSettings)
+                        }
+                }
+            } sidebar: {
+                NavigationStack {
+                    sessionListSurface
+                }
+            }
+            .onChange(of: navigationState.destination == nil, initial: true) { _, isEmpty in
+                defer { didShowFirstDestination = true }
+                guard isEmpty, !usesSplit else { return }
+                if didShowFirstDestination { isSidebarOpen = true }
+                openNewChat()
+            }
+            .onChange(of: navigationState.destination) {
+                if !usesSplit { isSidebarOpen = false }
             }
         }
+    }
+
+    @ViewBuilder
+    private var compactMain: some View {
+        if let destination = navigationState.destination {
+            navigationDestination(destination)
+        } else {
+            Color(.appCanvas).ignoresSafeArea()
+        }
+    }
+
+    private var sidebarButton: some View {
+        Button {
+            isSidebarOpen = true
+        } label: {
+            Image(systemName: "line.3.horizontal")
+        }
+        .accessibilityLabel(Text("Open sidebar"))
     }
 
     private var sessionListSurface: some View {
@@ -658,16 +690,6 @@ struct SessionListView: View {
             }
         }
         .adaptiveSecondaryNavigationTitle()
-    }
-
-    private var navigationDestinationBinding: Binding<SessionNavigationDestination?> {
-        Binding(
-            get: { navigationState.destination },
-            set: { destination in
-                guard destination == nil else { return }
-                navigationState.clearDestination()
-            }
-        )
     }
 
     private var content: some View {
@@ -1440,15 +1462,6 @@ struct SessionListView: View {
         selectDestination(PendingNewChatRoute(projectID: selectedProjectID))
     }
 
-    private func openLaunchNewChatIfNeeded() {
-        guard !SessionListLaunchChat.didRun else { return }
-        SessionListLaunchChat.didRun = true
-        guard !usesSplit, navigationState.destination == nil, pendingDeepLinkedSessionID == nil,
-              requestedNewChat == nil, pendingSharedImport == nil, !hasWaitingSharedImport,
-              pendingWebuiPush == nil, !viewModel.isViewingCachedData else { return }
-        openNewChat()
-    }
-
     private func selectSession(_ session: SessionSummary) {
         selectDestination(session)
         persistLastSelectedSession()
@@ -1856,15 +1869,8 @@ private struct PendingNewChatView: View {
             .padding(.bottom, 12)
         }
         .themedPageBackground()
-        .navigationTitle("New Chat")
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                HermesBrandMark(height: 30) {
-                    Text("New Chat").font(AppFont.headline())
-                }
-            }
-        }
     }
 
     private var pendingComposer: some View {
