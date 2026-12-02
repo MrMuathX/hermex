@@ -565,6 +565,7 @@ struct SessionListView: View {
                     SessionListColdStart.didOpenNewChat = true
                     openNewChat()
                 } else {
+                    if pendingWebuiPush != nil { return }
                     keepsSidebarOpenOnce = true
                     isSidebarOpen = true
                     openNewChat()
@@ -1444,7 +1445,11 @@ struct SessionListView: View {
         handleLastError()
         guard authManager.state == .loggedIn(server: server) else { return }
         pendingWebuiPush = nil
-        if let session { selectSession(session) }
+        if let session {
+            selectSession(session)
+        } else if !usesSplit, navigationState.destination == nil {
+            openNewChat()
+        }
     }
 
     private func openPendingDeepLinkedSessionIfNeeded() async {
