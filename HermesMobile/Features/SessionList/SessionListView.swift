@@ -3,6 +3,9 @@ import SwiftData
 import UIKit
 import StoreKit
 
+/// One new chat per process: a cold start opens it; a later rebuild of the list restores the last chat instead.
+private enum SessionListColdStart { @MainActor static var didOpenNewChat = false }
+
 struct SessionListForegroundRefresh: Equatable {
     private(set) var isPending = false
 
@@ -344,6 +347,7 @@ struct SessionListView: View {
                     restoreSelection: {
                         didCompleteInitialLoad = true
                         restoreLastSelectedSessionIfNeeded()
+                        if !usesSplit, navigationState.destination == nil { openNewChat() }
                     },
                     loadProjects: {
                         await loadProjectsIfLive()
@@ -542,10 +546,18 @@ struct SessionListView: View {
                 }
             }
             .onChange(of: navigationState.destination == nil, initial: true) { _, isEmpty in
-                defer { didShowFirstDestination = true }
+                let isFirstEvaluation = !didShowFirstDestination
+                didShowFirstDestination = true
                 guard isEmpty, !usesSplit else { return }
-                if didShowFirstDestination { isSidebarOpen = true }
-                openNewChat()
+                if isFirstEvaluation {
+                    // Rebuilt view in a running app: leave it empty so restoreSelection can bring the last chat back.
+                    guard !SessionListColdStart.didOpenNewChat else { return }
+                    SessionListColdStart.didOpenNewChat = true
+                    openNewChat()
+                } else {
+                    isSidebarOpen = true
+                    openNewChat()
+                }
             }
             .onChange(of: navigationState.destination) {
                 if !usesSplit { isSidebarOpen = false }
