@@ -335,9 +335,15 @@ private struct BotCredentialRequestBody: View {
     let onCredential: (String) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @State private var identifier = ""
     @State private var value = ""
 
-    private var canSubmit: Bool { isEnabled && !isAnswering && !value.isEmpty }
+    private var trimmedIdentifier: String { identifier.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var canSubmit: Bool {
+        guard isEnabled, !isAnswering, !value.isEmpty else { return false }
+        return credential.kind != .vaultSaveLogin || !trimmedIdentifier.isEmpty
+    }
 
     private var canEdit: Bool { isEnabled && !isAnswering }
 
@@ -353,9 +359,22 @@ private struct BotCredentialRequestBody: View {
                 .textSelection(.enabled)
                 .pendingRequestBlockSurface()
         }
+        if credential.kind == .vaultSaveLogin {
+            if let origin = credential.origin {
+                Text(verbatim: origin)
+                    .font(.system(.footnote, design: .monospaced))
+                    .textSelection(.enabled)
+                    .pendingRequestBlockSurface()
+            }
+            TextField("Email or username", text: $identifier)
+                .textContentType(.username)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .pendingRequestFieldSurface()
+                .disabled(!canEdit)
+        }
         HStack(alignment: .bottom, spacing: 10) {
-            SecureField(fieldPrompt, text: $value)
-                .textContentType(.password)
+            valueField
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.send)
@@ -372,7 +391,7 @@ private struct BotCredentialRequestBody: View {
             .foregroundStyle(.appSecondary)
             .fixedSize(horizontal: false, vertical: true)
         Button { onCredential("") } label: {
-            Text("Skip").frame(maxWidth: .infinity)
+            Text(skipLabel).frame(maxWidth: .infinity)
         }
         .buttonStyle(.chatDecision(.secondary))
         .disabled(!canEdit)
@@ -383,6 +402,9 @@ private struct BotCredentialRequestBody: View {
         switch credential.kind {
         case .sudo: return "lock.shield.fill"
         case .secret: return "key.fill"
+        case .vaultSaveLogin: return "person.badge.key.fill"
+        case .vaultCode: return "number.square.fill"
+        case .vaultUnlock: return "lock.open.fill"
         }
     }
 
@@ -390,6 +412,9 @@ private struct BotCredentialRequestBody: View {
         switch credential.kind {
         case .sudo: return "Administrator password"
         case .secret: return "Secret value"
+        case .vaultSaveLogin: return "Password"
+        case .vaultCode: return "Verification code"
+        case .vaultUnlock: return "Master password"
         }
     }
 
@@ -397,12 +422,34 @@ private struct BotCredentialRequestBody: View {
         switch credential.kind {
         case .sudo: return "Send password"
         case .secret: return "Send secret"
+        case .vaultSaveLogin: return "Save & sign in"
+        case .vaultCode: return "Send code"
+        case .vaultUnlock: return "Unlock"
+        }
+    }
+
+    private var skipLabel: LocalizedStringKey {
+        credential.kind == .vaultSaveLogin ? "Don't save" : "Skip"
+    }
+
+    /// The code is typed as plain digits; every other kind is a secret and stays masked.
+    @ViewBuilder private var valueField: some View {
+        if credential.kind == .vaultCode {
+            TextField(fieldPrompt, text: $value)
+                .textContentType(.oneTimeCode)
+                .keyboardType(.asciiCapable)
+        } else {
+            SecureField(fieldPrompt, text: $value)
+                .textContentType(.password)
         }
     }
 
     private func submit() {
         guard canSubmit else { return }
-        let outgoing = value
+        let outgoing = credential.kind == .vaultSaveLogin
+            ? BotCredentialRequest.saveLoginValue(identifier: trimmedIdentifier, password: value)
+            : value
+        identifier = ""
         value = ""
         onCredential(outgoing)
     }

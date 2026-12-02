@@ -433,7 +433,6 @@ import XCTest
 
     func testRequestsThisChatMustNotAnswerGetNoCardButStillWait() async {
         let chat = await openChat()
-        chat.receive(request("vault.unlock_prompt", id: "srq-v1", ["display_name": .string("1Password")]))
         chat.receive(request("display.install.sudo", id: "srq-d1"))
         XCTAssertNil(chat.requests.onScreen)
         XCTAssertNil(chat.requests.prepareAnswer())

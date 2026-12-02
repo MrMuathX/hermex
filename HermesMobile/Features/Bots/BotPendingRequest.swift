@@ -40,10 +40,15 @@ struct BotServerRequest: Equatable {
             params["request_id"] = .string(id)
             pending = BotQuestionRequest(.object(params)).map(BotPendingRequest.question)
         } else if let kind = BotCredentialRequest.Kind(rawValue: method) {
-            pending = .credential(BotCredentialRequest(
+            var credential = BotCredentialRequest(
                 kind: kind, requestID: id,
                 envVar: Self.trimmed(params["env_var"]), prompt: Self.trimmed(params["prompt"])
-            ))
+            )
+            credential.site = Self.trimmed(params["site"])
+            credential.origin = Self.trimmed(params["origin"])
+            credential.displayName = Self.trimmed(params["display_name"])
+            credential.hint = Self.trimmed(params["hint"])
+            pending = .credential(credential)
         } else if let kind = BotDesktopTaskRequest.Kind(rawValue: method) {
             pending = .desktopTask(BotDesktopTaskRequest(kind: kind, requestID: id))
         } else {
@@ -188,11 +193,17 @@ struct BotQuestionRequest: Equatable {
 struct BotCredentialRequest: Equatable {
     enum Kind: String, Equatable, CaseIterable {
         case sudo, secret
+        case vaultSaveLogin = "vault.save_login"
+        case vaultCode = "vault.code"
+        case vaultUnlock = "vault.unlock_prompt"
 
         var skipConsequence: String {
             switch self {
             case .sudo: return String(localized: "Skip to let the command fail instead.")
             case .secret: return String(localized: "Skip to continue without it.")
+            case .vaultSaveLogin: return String(localized: "Don't save to let the bot continue without signing in.")
+            case .vaultCode: return String(localized: "Skip to continue without the code.")
+            case .vaultUnlock: return String(localized: "Skip to continue without unlocking.")
             }
         }
     }
@@ -201,11 +212,26 @@ struct BotCredentialRequest: Equatable {
     let requestID: String
     let envVar: String?
     let prompt: String?
+    var site: String? = nil
+    var origin: String? = nil
+    var displayName: String? = nil
+    var hint: String? = nil
+
+    /// The answer `vault.save_login` expects: a JSON object carried as a string.
+    static func saveLoginValue(identifier: String, password: String) -> String {
+        let data = try? JSONEncoder().encode(["identifier": identifier, "password": password])
+        return data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+    }
 
     var title: String {
         switch kind {
         case .sudo: return String(localized: "Administrator password needed")
         case .secret: return String(localized: "Secret needed")
+        case .vaultSaveLogin:
+            return site.map { String(localized: "Save your \($0) login?") } ?? String(localized: "Save this login?")
+        case .vaultCode: return String(localized: "Verification code needed")
+        case .vaultUnlock:
+            return displayName.map { String(localized: "Unlock \($0)") } ?? String(localized: "Unlock password manager")
         }
     }
 
@@ -215,6 +241,12 @@ struct BotCredentialRequest: Equatable {
             return String(localized: "A command on this Mac needs an administrator password to run.")
         case .secret:
             return prompt ?? String(localized: "This bot needs a secret value to carry on.")
+        case .vaultSaveLogin:
+            return String(localized: "The bot reached a sign-in page with no saved login. Enter it once and Hermes signs in for you.")
+        case .vaultCode:
+            return hint ?? String(localized: "Enter the verification code for this sign-in.")
+        case .vaultUnlock:
+            return String(localized: "Enter the master password so Hermes can read your saved logins.")
         }
     }
 
@@ -227,6 +259,12 @@ struct BotCredentialRequest: Equatable {
                 return String(localized: "Saved on this bot's Mac. Hermex never saves it.")
             }
             return String(localized: "Saved on this bot's Mac as \(envVar). Hermex never saves it.")
+        case .vaultSaveLogin:
+            return String(localized: "Saved encrypted in Hermes' vault on the host. Hermex never saves it, and the bot never sees the password.")
+        case .vaultCode:
+            return String(localized: "Sent to the host for this sign-in only. Hermex never saves it.")
+        case .vaultUnlock:
+            return String(localized: "Sent to the host to unlock the vault. Hermex never saves it.")
         }
     }
 }

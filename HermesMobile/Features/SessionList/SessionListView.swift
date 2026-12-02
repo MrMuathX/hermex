@@ -114,6 +114,7 @@ struct SessionListView: View {
     @State private var returnRefreshID: UUID?
     @State private var opensNotificationSettingsOnReturn = false
     @State private var isSidebarOpen = false
+    @State private var keepsSidebarOpenOnce = false
     @State private var didShowFirstDestination = false
     @State private var actionToast = ActionToastState()
     @State private var archiveToastRoute = SessionListArchiveToastRoute()
@@ -564,11 +565,16 @@ struct SessionListView: View {
                     SessionListColdStart.didOpenNewChat = true
                     openNewChat()
                 } else {
+                    keepsSidebarOpenOnce = true
                     isSidebarOpen = true
                     openNewChat()
                 }
             }
             .onChange(of: navigationState.destination) {
+                if keepsSidebarOpenOnce {
+                    keepsSidebarOpenOnce = false
+                    return
+                }
                 if !usesSplit { isSidebarOpen = false }
             }
         }
@@ -1504,6 +1510,7 @@ struct SessionListView: View {
     }
 
     private func startOpeningSession(_ session: SessionSummary) {
+        if !usesSplit { isSidebarOpen = false }
         cancelSessionOpening()
         SessionOpenSignpost.begin(sessionID: session.sessionId)
         openingSignpostSessionID = session.sessionId

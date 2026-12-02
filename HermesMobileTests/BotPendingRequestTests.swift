@@ -175,11 +175,38 @@ import XCTest
     }
 
     func testUnknownMethodsBlockWithoutACard() {
-        for method in ["mcp.setup", "vault.unlock_prompt", "vault.save_login", "vault.code", "future.prompt"] {
+        for method in ["mcp.setup", "future.prompt"] {
             let request = BotServerRequest(frame(method))
             XCTAssertEqual(request?.method, method)
             XCTAssertNil(request?.pending)
         }
+    }
+
+    func testVaultPromptsGetACredentialCard() throws {
+        let save = BotServerRequest(frame("vault.save_login", params: [
+            "origin": .string("https://github.com"), "site": .string("github.com")
+        ]))
+        guard case .credential(let request)? = save?.pending
+        else { return XCTFail("Expected a credential request") }
+        XCTAssertEqual(request.kind, .vaultSaveLogin)
+        XCTAssertEqual(request.site, "github.com")
+        XCTAssertEqual(request.origin, "https://github.com")
+
+        let answer = BotCredentialRequest.saveLoginValue(identifier: "a@b.c", password: "p\"w")
+        let decoded = try JSONDecoder().decode([String: String].self, from: Data(answer.utf8))
+        XCTAssertEqual(decoded, ["identifier": "a@b.c", "password": "p\"w"])
+
+        guard case .credential(let code)? = BotServerRequest(frame("vault.code", params: ["hint": .string("Enter the SMS code")]))?.pending
+        else { return XCTFail("Expected a credential request") }
+        XCTAssertEqual(code.kind, .vaultCode)
+        XCTAssertEqual(code.detail, "Enter the SMS code")
+
+        guard case .credential(let unlock)? = BotServerRequest(frame("vault.unlock_prompt", params: [
+            "display_name": .string("1Password")
+        ]))?.pending
+        else { return XCTFail("Expected a credential request") }
+        XCTAssertEqual(unlock.kind, .vaultUnlock)
+        XCTAssertEqual(unlock.title, "Unlock 1Password")
     }
 }
 

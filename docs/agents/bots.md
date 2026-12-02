@@ -277,7 +277,7 @@ never answered: its card keeps the chat's Stop, which asks first only when somet
 would be lost. A connection operation follows the rules below, answered
 with `connection.respond` from the card; 4004 leaves the card inert and reattaches, and a lost
 reply warns on the card and reconnects. Account operations' global `connection.update` never
-reaches a session. Password-vault prompts and unknown methods get no card and are never answered (#1148). A batch question never
+reaches a session. `vault.save_login`, `vault.code` and `vault.unlock_prompt` get a credential card answered with a value (save_login: a JSON string of `identifier` and `password`; an empty string declines). Unknown methods get no card and are never answered. A batch question never
 gets a bare answer: Skip locks each outstanding `qid` empty. Skip all is `config.set {key:
 "yolo", value: "on", scope: "session"}`, then `approval.respond once` for the card on
 screen. Model settings' Approvals row reads `session.info`'s `yolo`, which the host also sets for its own
@@ -454,8 +454,9 @@ envelopes separately from sequenced events and integer-id RPC replies. Both
 Replay always includes the array; resume omits it when empty, so an empty or
 omitted array clears the requests. A newer live request or cancellation cannot be
 overwritten by an older in-flight snapshot. Unknown request methods remain
-needs-attention without an answerable card, and so are the password-vault prompts,
-which the phone no longer answers (#1148). Apart from the theme requests below, the
+needs-attention without an answerable card. The password-vault prompts (`vault.save_login`,
+`vault.code`, `vault.unlock_prompt`) get a credential card answered with a value; save_login
+sends a JSON string of `identifier` and `password`, and an empty string declines. Apart from the theme requests below, the
 phone never replies to a request frame without a tap, not even with -32601 for a kind it cannot handle: the host treats
 that reply as the answer and would withdraw the request before Desktop could
 answer it. Request payloads and credential values are never cached. A Hermes session in
@@ -557,8 +558,8 @@ directly to dispatch without storing the value. The field offers Password AutoFi
 (`.password`) and is keyed by request id, so a replacement request never inherits a
 half-typed value. With no associated domain, iOS offers no "Save Password?" afterward.
 
-Bot Chat answered the password-vault prompts (#943); with its screen gone they are
-not read (#1148), and a Hermes chat never answered them.
+Bot Chat and a Hermes chat answer the password-vault prompts with the credential card
+(`vault.save_login`, `vault.code`, `vault.unlock_prompt`), as they answer `secret`.
 The old per-kind answer methods (`sudo.respond`, `secret.respond`,
 `mcp.setup.respond`) no longer exist at the pin and are off the allowlist.
 `clarify.respond` is the canonical protocol's clarify answer on a gateway Webapp
