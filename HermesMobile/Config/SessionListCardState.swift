@@ -32,7 +32,6 @@ enum SessionListCard: CaseIterable {
             eligible.insert(.usageReports)
         }
         if isEligible(.tip, dismissedRelease: tipDismissedRelease) { eligible.insert(.tip) }
-        if isEligible(.star, dismissedRelease: starDismissedRelease) { eligible.insert(.star) }
         return choose(eligible: eligible, shownThisLaunch: RatingPromptState.shared.cardShownThisLaunch)
     }
 
