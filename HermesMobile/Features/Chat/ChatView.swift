@@ -1146,8 +1146,10 @@ struct ChatView: View {
                     ToolbarItem(placement: .principal) {
                         Button { showsChatSettings = true } label: {
                             if viewModel.messages.isEmpty && !viewModel.isLoading && viewModel.errorMessage == nil {
-                                HermesHeaderLogo(selectedColor: HeaderLogoColor.color(for: headerLogoColorHex))
-                                    .frame(height: 20)
+                                HermesBrandMark(height: 30) {
+                                    HermesHeaderLogo(selectedColor: HeaderLogoColor.color(for: headerLogoColorHex))
+                                        .frame(height: 20)
+                                }
                             } else {
                                 ChatToolbarTitleLabel(title: displayTitle, subtitle: headerSubtitle)
                                     .contentShape(Rectangle())

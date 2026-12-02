@@ -3,6 +3,10 @@ import SwiftData
 import UIKit
 import StoreKit
 
+private enum SessionListLaunchChat {
+    @MainActor static var didRun = false
+}
+
 struct SessionListForegroundRefresh: Equatable {
     private(set) var isPending = false
 
@@ -342,6 +346,7 @@ struct SessionListView: View {
                     restoreSelection: {
                         didCompleteInitialLoad = true
                         restoreLastSelectedSessionIfNeeded()
+                        openLaunchNewChatIfNeeded()
                     },
                     loadProjects: {
                         await loadProjectsIfLive()
@@ -1435,6 +1440,15 @@ struct SessionListView: View {
         selectDestination(PendingNewChatRoute(projectID: selectedProjectID))
     }
 
+    private func openLaunchNewChatIfNeeded() {
+        guard !SessionListLaunchChat.didRun else { return }
+        SessionListLaunchChat.didRun = true
+        guard !usesSplit, navigationState.destination == nil, pendingDeepLinkedSessionID == nil,
+              requestedNewChat == nil, pendingSharedImport == nil, !hasWaitingSharedImport,
+              pendingWebuiPush == nil, !viewModel.isViewingCachedData else { return }
+        openNewChat()
+    }
+
     private func selectSession(_ session: SessionSummary) {
         selectDestination(session)
         persistLastSelectedSession()
@@ -1600,6 +1614,23 @@ struct HermesHeaderLogo: View {
         .compositingGroup()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("HERMEX")
+    }
+}
+
+/// The local brand image (git-excluded asset "NousGirlLogo"); when the asset is absent the fallback shows.
+struct HermesBrandMark<Fallback: View>: View {
+    let height: CGFloat
+    @ViewBuilder let fallback: Fallback
+
+    private static var hasLogo: Bool { UIImage(named: "NousGirlLogo") != nil }
+
+    var body: some View {
+        if Self.hasLogo {
+            Image("NousGirlLogo").resizable().scaledToFit().frame(height: height)
+                .accessibilityLabel(Text(verbatim: "Hermes"))
+        } else {
+            fallback
+        }
     }
 }
 
@@ -1827,6 +1858,13 @@ private struct PendingNewChatView: View {
         .themedPageBackground()
         .navigationTitle("New Chat")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                HermesBrandMark(height: 30) {
+                    Text("New Chat").font(AppFont.headline())
+                }
+            }
+        }
     }
 
     private var pendingComposer: some View {

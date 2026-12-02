@@ -1208,10 +1208,12 @@ struct ChatStartGreetingView: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Image(systemName: "asterisk")
-                .font(.system(size: 30, weight: .bold))
-                .foregroundStyle(Color(.appAccent))
-                .accessibilityHidden(true)
+            HermesBrandMark(height: 64) {
+                Image(systemName: "asterisk")
+                    .font(.system(size: 30, weight: .bold))
+                    .foregroundStyle(Color(.appAccent))
+                    .accessibilityHidden(true)
+            }
 
             Text("How can I help you today?")
                 .font(.custom("Lora", size: 26, relativeTo: .title2))

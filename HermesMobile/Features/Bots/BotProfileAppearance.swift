@@ -253,7 +253,9 @@ struct BotChatTitlePill: View {
             HStack(spacing: 8) {
                 BotAvatarView(profile: profile, avatar: avatar, size: 30, motion: motion, expression: face.expression)
                 if isHermesProfile {
-                    HermesHeaderLogo(selectedColor: HeaderLogoColor.color(for: headerLogoColorHex)).frame(height: 20)
+                    HermesBrandMark(height: 30) {
+                        HermesHeaderLogo(selectedColor: HeaderLogoColor.color(for: headerLogoColorHex)).frame(height: 20)
+                    }
                 } else {
                     Text(profile.name).font(AppFont.headline()).foregroundStyle(.appPrimary).lineLimit(1)
                 }

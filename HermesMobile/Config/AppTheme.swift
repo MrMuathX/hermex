@@ -131,10 +131,13 @@ struct HeaderLogoColorPreset: Identifiable, Equatable {
 
 enum HeaderLogoColor {
     static let storageKey = "headerLogoColorHex"
-    static let defaultHex = "#FFD700"
+    static let defaultHex = "#D97757"
+    // ponytail: values saved as the old yellow default read as the new default; upgrade path: a one-time stored-value migration.
+    static let legacyDefaultHex = "#FFD700"
 
     static let presets: [HeaderLogoColorPreset] = [
-        HeaderLogoColorPreset(name: String(localized: "Yellow"), hex: "#FFD700"),
+        HeaderLogoColorPreset(name: String(localized: "Clay"), hex: "#D97757"),
+        HeaderLogoColorPreset(name: String(localized: "Yellow"), hex: "#FFD60A"),
         HeaderLogoColorPreset(name: String(localized: "Blue"), hex: "#5B7CFF"),
         HeaderLogoColorPreset(name: String(localized: "Purple"), hex: "#AF52DE"),
         HeaderLogoColorPreset(name: String(localized: "Red"), hex: "#FF3B30"),
@@ -156,7 +159,8 @@ enum HeaderLogoColor {
     }
 
     static func color(for rawValue: String) -> Color {
-        Color(hexRGB: normalizedHex(rawValue) ?? defaultHex) ?? Color(red: 1.0, green: 0.843, blue: 0.0)
+        let hex = normalizedHex(rawValue).map { $0 == legacyDefaultHex ? defaultHex : $0 } ?? defaultHex
+        return Color(hexRGB: hex) ?? Color(red: 1.0, green: 0.843, blue: 0.0)
     }
 
     static func prefersDarkForeground(for rawValue: String) -> Bool {
@@ -205,7 +209,7 @@ enum HeaderLogoColor {
     }
 
     private static func rgbComponents(for rawValue: String) -> (red: Double, green: Double, blue: Double)? {
-        guard let hex = normalizedHex(rawValue),
+        guard let hex = normalizedHex(rawValue).map({ $0 == legacyDefaultHex ? defaultHex : $0 }),
               let value = UInt32(String(hex.dropFirst()), radix: 16)
         else {
             return rgbComponents(for: defaultHex)
