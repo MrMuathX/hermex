@@ -2185,16 +2185,17 @@ struct SessionDateGroup {
 /// Compact-width drawer: `main` sits over a dimmed scrim, `sidebar` slides in from the leading edge.
 struct SessionDrawer<Main: View, Sidebar: View>: View {
     @Binding var isOpen: Bool
-    let main: Main
+    // The edge strip is passed in, so the main builder can attach it to its root content only.
+    let main: (AnyView) -> Main
     let sidebar: Sidebar
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     // GestureState resets to 0 automatically when a drag ends or is cancelled.
     @GestureState private var dragTranslation: CGFloat = 0
 
-    init(isOpen: Binding<Bool>, @ViewBuilder main: () -> Main, @ViewBuilder sidebar: () -> Sidebar) {
+    init(isOpen: Binding<Bool>, @ViewBuilder main: @escaping (AnyView) -> Main, @ViewBuilder sidebar: () -> Sidebar) {
         _isOpen = isOpen
-        self.main = main()
+        self.main = main
         self.sidebar = sidebar()
     }
 
@@ -2204,9 +2205,17 @@ struct SessionDrawer<Main: View, Sidebar: View>: View {
             let revealed = min(max((isOpen ? width : 0) + dragTranslation, 0), width)
             let progress = width > 0 ? revealed / width : 0
             let isActive = isOpen || dragTranslation != 0
+            let edgeStrip = AnyView(
+                Color.clear
+                    .frame(width: 20)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .gesture(dragGesture(width: width))
+                    .allowsHitTesting(!isOpen)
+            )
 
             ZStack(alignment: .leading) {
-                main
+                main(edgeStrip)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .offset(x: revealed)
                     .allowsHitTesting(!isOpen)
@@ -2229,18 +2238,6 @@ struct SessionDrawer<Main: View, Sidebar: View>: View {
                     .offset(x: revealed - width)
                     .accessibilityHidden(!isOpen)
                     .allowsHitTesting(isOpen)
-
-                // ponytail: edge strip can shadow the system back-swipe inside pushed utility screens; upgrade path: disable the strip when the main stack has pushed views.
-                if !isOpen {
-                    Color.clear
-                        .frame(width: 20)
-                        .frame(maxHeight: .infinity)
-                        .contentShape(Rectangle())
-                        .gesture(dragGesture(width: width))
-                        // Starts below the top bar so the ☰ toolbar button stays tappable.
-                        .padding(.top, geo.safeAreaInsets.top + 64)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
             }
             .animation(animation, value: isOpen)
         }
@@ -2262,7 +2259,7 @@ struct SessionDrawer<Main: View, Sidebar: View>: View {
     }
 
     private func dragGesture(width: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 10)
+        DragGesture(minimumDistance: 10, coordinateSpace: .global)
             .updating($dragTranslation) { value, state, _ in
                 state = value.translation.width
             }

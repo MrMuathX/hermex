@@ -185,8 +185,9 @@ enum HermexAttachmentImageProcessor {
 }
 
 enum HermexAttachmentPickerLayoutMetrics {
-    static let menuMaximumWidth: CGFloat = 280
+    static let menuMaximumWidth: CGFloat = 220
     static let menuLeadingPadding: CGFloat = 12
+    static let menuRowHeight: CGFloat = 48
 
     static func menuWidth(containerWidth: CGFloat) -> CGFloat {
         min(menuMaximumWidth, max(1, containerWidth - (menuLeadingPadding * 2)))
@@ -217,7 +218,7 @@ private struct HermexAttachmentPickerLayout {
         let preferredExpandedHeight = max(460, height * 0.66)
         let panelHeight = expanded
             ? min(expandedMaximumHeight, min(preferredExpandedHeight, availableHeight))
-            : min(CGFloat(menuRowCount) * 66 + 24, availableHeight)
+            : min(CGFloat(menuRowCount) * HermexAttachmentPickerLayoutMetrics.menuRowHeight + 16, availableHeight)
         return Self(
             panelSize: CGSize(width: panelWidth, height: panelHeight),
             leadingPadding: leadingPadding,
@@ -433,7 +434,7 @@ struct HermexAttachmentPickerView: View {
         .frame(width: size.width, height: size.height)
         .modifier(HermexAttachmentPanelSurface(reduceTransparency: reduceTransparency))
         .compositingGroup()
-        .clipShape(.rect(cornerRadius: 46, style: .continuous))
+        .clipShape(.rect(cornerRadius: mode == .menu ? 28 : 46, style: .continuous))
     }
 
     private var menuPanel: some View {
@@ -453,7 +454,7 @@ struct HermexAttachmentPickerView: View {
                 }
             }
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 8)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Attachment choices")
     }
@@ -674,19 +675,19 @@ struct HermexAttachmentMenuRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 19, weight: .medium))
+                    .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(.appPrimary)
-                    .frame(width: 42, height: 42)
+                    .frame(width: 32, height: 32)
                     .background(.primary.opacity(0.08), in: Circle())
                 title
-                    .font(AppFont.title3(weight: .regular))
+                    .font(AppFont.body())
                     .foregroundStyle(.appPrimary)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: 66, alignment: .leading)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: HermexAttachmentPickerLayoutMetrics.menuRowHeight, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

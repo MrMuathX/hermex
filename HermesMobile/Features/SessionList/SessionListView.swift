@@ -526,9 +526,18 @@ struct SessionListView: View {
                 regularWidthDetail
             }
         } else {
-            SessionDrawer(isOpen: $isSidebarOpen) {
+            SessionDrawer(isOpen: $isSidebarOpen) { edgeStrip in
                 NavigationStack {
                     compactMain
+                        .overlay(alignment: .leading) {
+                            // Utility screens (Tasks/Kanban) push their own pages and scroll horizontally, so no strip there.
+                            switch navigationState.destination {
+                            case .session?, .newChat?:
+                                edgeStrip
+                            default:
+                                EmptyView()
+                            }
+                        }
                         .toolbar {
                             ToolbarItem(placement: .topBarLeading) {
                                 sidebarButton
