@@ -2182,15 +2182,12 @@ struct SessionDateGroup {
     }
 }
 
-/// Compact-width drawer: `main` sits over a dimmed scrim, `sidebar` slides in from the leading edge.
 struct SessionDrawer<Main: View, Sidebar: View>: View {
     @Binding var isOpen: Bool
-    // The edge strip is passed in, so the main builder can attach it to its root content only.
     let main: (AnyView) -> Main
     let sidebar: Sidebar
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    // GestureState resets to 0 automatically when a drag ends or is cancelled.
     @GestureState private var dragTranslation: CGFloat = 0
 
     init(isOpen: Binding<Bool>, @ViewBuilder main: @escaping (AnyView) -> Main, @ViewBuilder sidebar: () -> Sidebar) {
@@ -2264,7 +2261,6 @@ struct SessionDrawer<Main: View, Sidebar: View>: View {
                 state = value.translation.width
             }
             .onChanged { value in
-                // Keyboard dismissal at the start of an opening drag; repeated calls are harmless.
                 if !isOpen && value.translation.width > 0 {
                     dismissKeyboard()
                 }

@@ -432,7 +432,6 @@ private struct BotCredentialRequestBody: View {
         credential.kind == .vaultSaveLogin ? "Don't save" : "Skip"
     }
 
-    /// The code is typed as plain digits; every other kind is a secret and stays masked.
     @ViewBuilder private var valueField: some View {
         if credential.kind == .vaultCode {
             TextField(fieldPrompt, text: $value)

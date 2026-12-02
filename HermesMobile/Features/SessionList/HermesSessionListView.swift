@@ -207,6 +207,23 @@ struct HermesSessionListView: View {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 22)
         }
+        .overlay {
+            if isShowingLaunchCover {
+                ZStack {
+                    Color(.appCanvas)
+                    ProgressView().controlSize(.small)
+                }
+                .ignoresSafeArea()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Connecting…"))
+            }
+        }
+        .task(id: isShowingLaunchCover) {
+            guard isShowingLaunchCover else { return }
+            let remaining = navigation.createdAt.addingTimeInterval(8).timeIntervalSinceNow
+            if remaining > 0 { try? await Task.sleep(for: .seconds(remaining)) }
+            if !Task.isCancelled { navigation.didOpenLaunchChat = true }
+        }
         .refreshable { await viewModel.refreshHermes(modelContext: modelContext) }
         .task(id: SearchScope(profile: profile, showsAll: viewModel.hermesShowsAllProfiles, text: searchText, showingScheduled: covers.showingScheduled)) {
             guard !covers.showingScheduled else { return }
@@ -338,6 +355,7 @@ struct HermesSessionListView: View {
             }
         }
         .onChange(of: covers.chat) { old, new in
+            if covers.chat != nil { navigation.didOpenLaunchChat = true }
             if case .session(_, let key)? = old?.target, new?.id != old?.id { viewModel.noteHermesReturn(from: key) }
             if old != nil, new?.id != old?.id { draftReads += 1 }
             if let new, new.id != old?.id { SessionOpenSignpost.begin(sessionID: new.id.uuidString) }
@@ -395,6 +413,10 @@ struct HermesSessionListView: View {
             && covers.renaming == nil && covers.deleting == nil && covers.exported == nil
             && covers.creatingProject == nil && covers.renamingProject == nil && covers.deletingProject == nil
             && covers.moving == nil && !covers.showingPushSettings
+    }
+
+    private var isShowingLaunchCover: Bool {
+        !usesSplit && home != nil && !navigation.didOpenLaunchChat && covers.chat == nil && !covers.isCoveredByScreen
     }
 
     private var usesSplit: Bool {
@@ -882,8 +904,6 @@ struct HermesSessionListView: View {
 
     private func openLaunchChatIfNeeded() {
         guard !usesSplit, home != nil, !navigation.didOpenLaunchChat else { return }
-        // Auto-open only in the launch window, and only while the user hasn't navigated anywhere.
-        // ponytail: fixed 8 s launch window; upgrade path: end the window on the first user interaction instead of a timer.
         if covers.chat != nil || covers.isCoveredByScreen || isSearchExpanded
             || Date().timeIntervalSince(navigation.createdAt) > 8 {
             navigation.didOpenLaunchChat = true
@@ -892,7 +912,9 @@ struct HermesSessionListView: View {
         guard pendingLink == nil, pendingNewChat == nil, pendingUsage == nil, pendingShare == nil,
               viewModel.isHermesLive, canOpenNewSession else { return }
         navigation.didOpenLaunchChat = true
-        openNewSession()
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { openNewSession() }
     }
 
     private func replace(_ chat: HermesSessionChat, with replacement: HermesSessionChat) {

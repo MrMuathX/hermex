@@ -217,7 +217,6 @@ struct BotCredentialRequest: Equatable {
     var displayName: String? = nil
     var hint: String? = nil
 
-    /// The answer `vault.save_login` expects: a JSON object carried as a string.
     static func saveLoginValue(identifier: String, password: String) -> String {
         let data = try? JSONEncoder().encode(["identifier": identifier, "password": password])
         return data.flatMap { String(data: $0, encoding: .utf8) } ?? ""

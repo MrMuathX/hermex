@@ -3,7 +3,6 @@ import SwiftData
 import UIKit
 import StoreKit
 
-/// One new chat per process: a cold start opens it; a later rebuild of the list restores the last chat instead.
 private enum SessionListColdStart { @MainActor static var didOpenNewChat = false }
 
 struct SessionListForegroundRefresh: Equatable {
@@ -531,7 +530,6 @@ struct SessionListView: View {
                 NavigationStack {
                     compactMain
                         .overlay(alignment: .leading) {
-                            // Utility screens (Tasks/Kanban) push their own pages and scroll horizontally, so no strip there.
                             switch navigationState.destination {
                             case .session?, .newChat?:
                                 edgeStrip
@@ -560,7 +558,6 @@ struct SessionListView: View {
                 didShowFirstDestination = true
                 guard isEmpty, !usesSplit else { return }
                 if isFirstEvaluation {
-                    // Rebuilt view in a running app: leave it empty so restoreSelection can bring the last chat back.
                     guard !SessionListColdStart.didOpenNewChat else { return }
                     SessionListColdStart.didOpenNewChat = true
                     openNewChat()
@@ -1663,7 +1660,6 @@ struct HermesHeaderLogo: View {
     }
 }
 
-/// The local brand image (git-excluded asset "NousGirlLogo"); when the asset is absent the fallback shows.
 struct HermesBrandMark<Fallback: View>: View {
     let height: CGFloat
     @ViewBuilder let fallback: Fallback

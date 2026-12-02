@@ -132,7 +132,6 @@ struct HeaderLogoColorPreset: Identifiable, Equatable {
 enum HeaderLogoColor {
     static let storageKey = "headerLogoColorHex"
     static let defaultHex = "#D97757"
-    // ponytail: values saved as the old yellow default read as the new default; upgrade path: a one-time stored-value migration.
     static let legacyDefaultHex = "#FFD700"
 
     static let presets: [HeaderLogoColorPreset] = [

@@ -55,3 +55,31 @@ Lives in: `HermesMobile/Features/SessionList/SessionListView.swift`
 `.refreshable` sits on the session `List` itself. A refresh action set higher up is inherited by every `ScrollView` in pushed chats, which made the composer's attachment strip pullable.
 
 Lives in: `HermesMobile/Features/SessionList/SessionListView.swift`
+
+Area: session list
+
+## Open the launch chat only inside a fixed 8 s window
+
+While the window is open, `HermesSessionListView.isShowingLaunchCover` covers the compact home with `Color(.appCanvas)` and a small `ProgressView` (the list and its chrome stay hidden) until the launch chat opens or the 8 s window ends, whichever comes first. The launch chat opens with animations disabled, so it does not slide in.
+
+`HermesSessionListView.openLaunchChatIfNeeded` opens the most recent chat once, on launch, and only while `navigation.createdAt` is less than 8 s old and the user has not opened a chat, a cover, or search. The window closes on the timer, not on the first user interaction. A user who has not navigated when the 8 s pass stays on the list.
+
+Upgrade path: end the window on the first user interaction instead of after 8 s.
+
+Lives in: `HermesMobile/Features/SessionList/HermesSessionListView.swift`
+
+## Compact drawer: the 20 pt edge strip sits only on chat roots
+
+`SessionDrawer` attaches a 20 pt leading-edge swipe strip (`edgeStrip`) to the root content of the main builder only. Utility screens (Tasks, Kanban) push their own pages and scroll horizontally, so they get no strip, and the rebuilt list in a running app receives none either.
+
+Known ceiling: a horizontal scroller at the leading edge of a chat can lose its first 20 pt to the drawer's swipe gesture. No code in the repo handles this case today.
+
+Lives in: `HermesMobile/Features/SessionList/SessionListComponents.swift`, `HermesMobile/Features/SessionList/SessionListView.swift`
+
+## Webui home opens a new chat only on a process's first appearance
+
+`SessionListColdStart.didOpenNewChat` is process-static. The first appearance of the webui home list opens a new chat; a later rebuild of the list restores the last chat (`restoreSelection`) instead, so a view rebuild in a running app does not start a new conversation.
+
+What breaks if undone: moving the flag into view state would open a new chat every time the list is rebuilt, discarding the user's place.
+
+Lives in: `HermesMobile/Features/SessionList/SessionListView.swift`
