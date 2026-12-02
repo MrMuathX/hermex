@@ -242,12 +242,21 @@ struct BotChatTitlePill: View {
     let motion: BotFaceMotion
     let face: BotTitleFace
     let onOpen: () -> Void
+    @AppStorage(HeaderLogoColor.storageKey) private var headerLogoColorHex = HeaderLogoColor.defaultHex
+
+    private var isHermesProfile: Bool {
+        profile.name.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare("Hermes") == .orderedSame
+    }
 
     var body: some View {
         Button(action: onOpen) {
             HStack(spacing: 8) {
                 BotAvatarView(profile: profile, avatar: avatar, size: 30, motion: motion, expression: face.expression)
-                Text(profile.name).font(AppFont.headline()).foregroundStyle(.appPrimary).lineLimit(1)
+                if isHermesProfile {
+                    HermesHeaderLogo(selectedColor: HeaderLogoColor.color(for: headerLogoColorHex)).frame(height: 20)
+                } else {
+                    Text(profile.name).font(AppFont.headline()).foregroundStyle(.appPrimary).lineLimit(1)
+                }
             }
             .modifier(BotChatTitlePillFallback())
         }

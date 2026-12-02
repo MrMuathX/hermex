@@ -294,6 +294,7 @@ struct ChatView: View {
     @AppStorage(SessionChatPreferences.dismissKeyboardKey) private var dismissKeyboardAfterSend = false
     @AppStorage(SessionChatPreferences.completionPositionKey) private var completionPositionRawValue = SessionChatPreferences.CompletionPosition.latest.rawValue
     @AppStorage(StreamingSendBehavior.storageKey) private var streamingSendBehaviorRawValue = StreamingSendBehavior.steer.rawValue
+    @AppStorage(HeaderLogoColor.storageKey) private var headerLogoColorHex = HeaderLogoColor.defaultHex
     @AppStorage(ResponseCompletionNotifications.isEnabledKey) private var isResponseCompletionNotificationsEnabled = false
     @AppStorage(AgentRunLiveActivityPrivacy.showsResponseExcerptsKey) private var showsLiveActivityResponseExcerpts = false
     @AppStorage(ChatTranscriptDisplaySettings.thinkingAndToolCardsKey) private var thinkingAndToolCards = ThinkingAndToolCards.collapsed
@@ -1144,8 +1145,13 @@ struct ChatView: View {
                 } else {
                     ToolbarItem(placement: .principal) {
                         Button { showsChatSettings = true } label: {
-                            ChatToolbarTitleLabel(title: displayTitle, subtitle: headerSubtitle)
-                                .contentShape(Rectangle())
+                            if viewModel.messages.isEmpty && !viewModel.isLoading && viewModel.errorMessage == nil {
+                                HermesHeaderLogo(selectedColor: HeaderLogoColor.color(for: headerLogoColorHex))
+                                    .frame(height: 20)
+                            } else {
+                                ChatToolbarTitleLabel(title: displayTitle, subtitle: headerSubtitle)
+                                    .contentShape(Rectangle())
+                            }
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint(Text("Chat settings"))

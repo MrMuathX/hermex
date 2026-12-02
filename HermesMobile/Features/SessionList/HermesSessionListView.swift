@@ -318,6 +318,7 @@ struct HermesSessionListView: View {
                   initial: true) {
             openPendingNewChat()
             openPendingShare()
+            openLaunchChatIfNeeded()
         }
         .onDisappear {
             ratingRequestID = nil
@@ -879,6 +880,21 @@ struct HermesSessionListView: View {
         if covers.open(pendingNewChat, on: entry, listed: profile, isLive: viewModel.isHermesLive) { pendingNewChat = nil }
     }
 
+    private func openLaunchChatIfNeeded() {
+        guard !usesSplit, home != nil, !navigation.didOpenLaunchChat else { return }
+        // Auto-open only in the launch window, and only while the user hasn't navigated anywhere.
+        // ponytail: fixed 8 s launch window; upgrade path: end the window on the first user interaction instead of a timer.
+        if covers.chat != nil || covers.isCoveredByScreen || isSearchExpanded
+            || Date().timeIntervalSince(navigation.createdAt) > 8 {
+            navigation.didOpenLaunchChat = true
+            return
+        }
+        guard pendingLink == nil, pendingNewChat == nil, pendingUsage == nil, pendingShare == nil,
+              viewModel.isHermesLive, canOpenNewSession else { return }
+        navigation.didOpenLaunchChat = true
+        openNewSession()
+    }
+
     private func replace(_ chat: HermesSessionChat, with replacement: HermesSessionChat) {
         shortcutReview.replace(chat.id, replacement.id)
         covers.chat = replacement
@@ -1251,6 +1267,8 @@ enum HermesSessionStatusFilter: Equatable, CaseIterable {
     var statusFilter = HermesSessionStatusFilter.all
     var searchText: String
     var isSearchExpanded = false
+    var didOpenLaunchChat = false
+    let createdAt = Date()
 
     init(_ covers: HermesSessionListCovers = HermesSessionListCovers(), searchText: String = "") {
         self.covers = covers
