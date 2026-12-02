@@ -2189,7 +2189,8 @@ struct SessionDrawer<Main: View, Sidebar: View>: View {
     let sidebar: Sidebar
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dragOffset: CGFloat = 0
+    // GestureState resets to 0 automatically when a drag ends or is cancelled.
+    @GestureState private var dragTranslation: CGFloat = 0
 
     init(isOpen: Binding<Bool>, @ViewBuilder main: () -> Main, @ViewBuilder sidebar: () -> Sidebar) {
         _isOpen = isOpen
@@ -2200,41 +2201,46 @@ struct SessionDrawer<Main: View, Sidebar: View>: View {
     var body: some View {
         GeometryReader { geo in
             let width = min(geo.size.width * 0.85, 360)
-            let revealed = min(max((isOpen ? width : 0) + dragOffset, 0), width)
+            let revealed = min(max((isOpen ? width : 0) + dragTranslation, 0), width)
             let progress = width > 0 ? revealed / width : 0
+            let isActive = isOpen || dragTranslation != 0
 
             ZStack(alignment: .leading) {
                 main
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .offset(x: revealed)
+                    .allowsHitTesting(!isOpen)
                     .accessibilityHidden(isOpen)
 
-                Color.black.opacity(0.35 * progress)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(progress > 0)
-                    .contentShape(Rectangle())
-                    .onTapGesture { close() }
-                    .gesture(dragGesture(width: width), including: isOpen ? .all : .none)
-                    .accessibilityLabel(Text("Close sidebar"))
-                    .accessibilityAddTraits(isOpen ? .isButton : [])
-                    .accessibilityHidden(!isOpen)
+                if isActive {
+                    Color.black.opacity(0.35 * progress)
+                        .ignoresSafeArea()
+                        .contentShape(Rectangle())
+                        .onTapGesture { close() }
+                        .gesture(dragGesture(width: width))
+                        .accessibilityLabel(Text("Close sidebar"))
+                        .accessibilityAddTraits(.isButton)
+                        .allowsHitTesting(isOpen)
+                }
 
                 sidebar
                     .frame(width: width)
                     .frame(maxHeight: .infinity)
                     .offset(x: revealed - width)
                     .accessibilityHidden(!isOpen)
+                    .allowsHitTesting(isOpen)
 
                 // ponytail: edge strip can shadow the system back-swipe inside pushed utility screens; upgrade path: disable the strip when the main stack has pushed views.
-                Color.clear
-                    .frame(width: 20)
-                    .frame(maxHeight: .infinity)
-                    .contentShape(Rectangle())
-                    .gesture(dragGesture(width: width), including: isOpen ? .none : .all)
-                    .allowsHitTesting(!isOpen)
-                    // Starts below the top bar so the ☰ toolbar button stays tappable.
-                    .padding(.top, geo.safeAreaInsets.top + 64)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !isOpen {
+                    Color.clear
+                        .frame(width: 20)
+                        .frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .gesture(dragGesture(width: width))
+                        // Starts below the top bar so the ☰ toolbar button stays tappable.
+                        .padding(.top, geo.safeAreaInsets.top + 64)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             .animation(animation, value: isOpen)
         }
@@ -2257,18 +2263,20 @@ struct SessionDrawer<Main: View, Sidebar: View>: View {
 
     private func dragGesture(width: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 10)
+            .updating($dragTranslation) { value, state, _ in
+                state = value.translation.width
+            }
             .onChanged { value in
-                if !isOpen && value.translation.width > 0 && dragOffset == 0 {
+                // Keyboard dismissal at the start of an opening drag; repeated calls are harmless.
+                if !isOpen && value.translation.width > 0 {
                     dismissKeyboard()
                 }
-                dragOffset = value.translation.width
             }
             .onEnded { value in
                 let base: CGFloat = isOpen ? width : 0
                 let shouldOpen = base + value.predictedEndTranslation.width > width / 2
                 withAnimation(animation) {
                     isOpen = shouldOpen
-                    dragOffset = 0
                 }
             }
     }
