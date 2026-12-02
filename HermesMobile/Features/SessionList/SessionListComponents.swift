@@ -2236,6 +2236,9 @@ struct SessionDrawer<Main: View, Sidebar: View>: View {
             }
             .animation(animation, value: isOpen)
         }
+        .onChange(of: isOpen) { _, open in
+            if open { dismissKeyboard() }
+        }
     }
 
     private var animation: Animation? {
@@ -2246,9 +2249,16 @@ struct SessionDrawer<Main: View, Sidebar: View>: View {
         withAnimation(animation) { isOpen = false }
     }
 
+    private func dismissKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+
     private func dragGesture(width: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 10)
             .onChanged { value in
+                if !isOpen && value.translation.width > 0 && dragOffset == 0 {
+                    dismissKeyboard()
+                }
                 dragOffset = value.translation.width
             }
             .onEnded { value in
