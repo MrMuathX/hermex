@@ -46,6 +46,10 @@ struct SettingsAppearancePage: View {
                 Picker("Font", selection: Bindable(AppFontSettings.shared).family) {
                     ForEach(AppFontFamily.allCases) { Text(verbatim: $0.title).tag($0) }
                 }
+
+                if AppFontSettings.shared.family == .sanFrancisco {
+                    Toggle("Serif replies", isOn: Bindable(AppFontSettings.shared).serifReplies)
+                }
             }
 
             Section("Code") {

@@ -45,8 +45,4 @@ enum ChatMotion {
         return .asymmetric(insertion: insertion, removal: .identity)
             .animation(isUserRow ? .spring(response: 0.38, dampingFraction: 0.82) : .smooth(duration: 0.22, extraBounce: 0))
     }
-
-    static func streamingReveal(reduceMotion: Bool) -> Animation? {
-        reduceMotion ? nil : .easeOut(duration: 0.18)
-    }
 }

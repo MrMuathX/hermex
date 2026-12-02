@@ -67,7 +67,6 @@ struct MarkdownRenderer: View {
 struct StreamingMarkdownRenderer: View {
     let content: String
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var displayedContent: String
 
     init(content: String) {
@@ -82,9 +81,7 @@ struct StreamingMarkdownRenderer: View {
                 await Task.yield()
                 guard !Task.isCancelled else { return }
                 guard displayedContent != content else { return }
-                withAnimation(ChatMotion.streamingReveal(reduceMotion: reduceMotion)) {
-                    displayedContent = content
-                }
+                displayedContent = content
             }
     }
 }

@@ -48,12 +48,19 @@ enum AppFontFamily: String, CaseIterable, Identifiable {
     static let storageKey = "appearance.fontFamily"
     static let shared = AppFontSettings()
 
+    static let serifRepliesKey = "appearance.serifReplies"
+
     var family: AppFontFamily {
         didSet { UserDefaults.standard.set(family.rawValue, forKey: Self.storageKey) }
     }
 
+    var serifReplies: Bool {
+        didSet { UserDefaults.standard.set(serifReplies, forKey: Self.serifRepliesKey) }
+    }
+
     private init() {
         family = AppFontFamily(rawValue: UserDefaults.standard.string(forKey: Self.storageKey) ?? "") ?? .sanFrancisco
+        serifReplies = UserDefaults.standard.object(forKey: Self.serifRepliesKey) as? Bool ?? true
     }
 }
 
@@ -96,7 +103,9 @@ enum AppFont {
     }
 
     static var markdownFamily: FontProperties.Family {
-        let family = AppFontSettings.shared.family == .sanFrancisco ? AppFontFamily.lora : AppFontSettings.shared.family
+        let family = AppFontSettings.shared.family == .sanFrancisco && AppFontSettings.shared.serifReplies
+            ? AppFontFamily.lora
+            : AppFontSettings.shared.family
         return family.customName.map(FontProperties.Family.custom) ?? .system(family.design ?? .default)
     }
 

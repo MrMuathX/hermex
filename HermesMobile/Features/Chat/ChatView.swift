@@ -1327,13 +1327,13 @@ struct ChatView: View {
                 Text(editDiscardWarningMessage)
             }
             .alert(
-                "Discard Later Messages?",
+                regenerateAlertTitle,
                 isPresented: $showRegenerateDiscardConfirmation
             ) {
                 Button("Cancel", role: .cancel) {
                     regenerateContext = nil
                 }
-                Button("Discard & Regenerate", role: .destructive) {
+                Button(regenerateConfirmTitle, role: .destructive) {
                     if let context = regenerateContext {
                         ChatHaptics.destructiveConfirmationAccepted(isEnabled: isHapticsEnabled)
                         Task { await submitRegenerate(context) }
@@ -2324,6 +2324,7 @@ struct ChatView: View {
             delegatedWork: delegatedWork,
             onOpenDelegatedWork: openDelegatedWork,
             onPickStarter: { starter in
+                guard draftMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
                 draftMessage = starter + " "
                 persistDraftEdit(draftMessage)
             }
@@ -4087,12 +4088,7 @@ struct ChatView: View {
 
     private func beginRegenerateResponse(_ context: MessageActionContext) {
         regenerateContext = context
-        let messagesAfter = transcriptMessagesAfter(context)
-        if messagesAfter > 0 {
-            showRegenerateDiscardConfirmation = true
-        } else {
-            Task { await submitRegenerate(context) }
-        }
+        showRegenerateDiscardConfirmation = true
     }
 
     private func submitRegenerate(_ context: MessageActionContext) async {
@@ -4119,9 +4115,22 @@ struct ChatView: View {
         return withHermesCutNote(String(localized: "Editing this message will discard \(messagesAfter) later messages."))
     }
 
+    private var regenerateAlertTitle: LocalizedStringKey {
+        guard let context = regenerateContext else { return "Discard Later Messages?" }
+        return transcriptMessagesAfter(context) == 0 ? "Regenerate Response?" : "Discard Later Messages?"
+    }
+
+    private var regenerateConfirmTitle: LocalizedStringKey {
+        guard let context = regenerateContext else { return "Discard & Regenerate" }
+        return transcriptMessagesAfter(context) == 0 ? "Regenerate" : "Discard & Regenerate"
+    }
+
     private var regenerateDiscardWarningMessage: String {
         guard let context = regenerateContext else { return "" }
         let messagesAfter = transcriptMessagesAfter(context)
+        if messagesAfter == 0 {
+            return withHermesCutNote(String(localized: "This replaces the current response."))
+        }
         return withHermesCutNote(String(localized: "Regenerating this response will discard \(messagesAfter) later messages."))
     }
 

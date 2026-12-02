@@ -1805,7 +1805,9 @@ private struct PendingNewChatView: View {
                 }
                 .overlay {
                     ChatStartGreetingView { starter in
-                        persistedDraftBinding.wrappedValue = starter + " "
+                        if persistedDraftBinding.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            persistedDraftBinding.wrappedValue = starter + " "
+                        }
                         composerIsFocused = true
                     }
                     .padding(.horizontal, 20)

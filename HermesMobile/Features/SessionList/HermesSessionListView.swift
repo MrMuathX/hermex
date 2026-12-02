@@ -20,8 +20,8 @@ struct HermesSessionListView: View {
     @Environment(\.requestReview) private var requestReview
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
-    @AppStorage(SessionRowDisplaySettings.showMessageCountKey) private var showsMessageCount = true
-    @AppStorage(SessionRowDisplaySettings.showWorkspaceKey) private var showsWorkspace = true
+    @AppStorage(SessionRowDisplaySettings.showMessageCountKey) private var showsMessageCount = false
+    @AppStorage(SessionRowDisplaySettings.showWorkspaceKey) private var showsWorkspace = false
     @AppStorage(SessionRowDisplaySettings.showCronSessionsKey) private var showsCronSessions = true
     @AppStorage private var showsCliSessions: Bool
     @AppStorage(SessionSidebarDisclosureSettings.scheduledSessionsAreExpandedKey)
